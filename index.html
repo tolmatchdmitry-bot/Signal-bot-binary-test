@@ -1,276 +1,170 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Binary Analytics Terminal</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
-        
-        body, html { 
-            margin: 0; padding: 0; 
-            background: #090c10; 
-            color: white; 
-            font-family: 'Inter', sans-serif; overflow: hidden; height: 100vh; 
-            display: flex; align-items: center; justify-content: center;
-            user-select: none; -webkit-tap-highlight-color: transparent;
-        }
-        
-        .app-container {
-            width: 90%; max-width: 360px;
-            text-align: center;
-            box-sizing: border-box;
-        }
-
-        .screen {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            width: 100%;
-        }
-
-        .screen.active {
-            display: flex;
-        }
-        
-        .main-title {
-            font-size: 24px; 
-            font-weight: 900; 
-            line-height: 1.3;
-            margin: 0 0 25px 0;
-            text-transform: uppercase;
-            letter-spacing: -0.5px;
-            width: 100%;
-        }
-        
-        /* ЖЕСТКИЙ СТАТИЧНЫЙ КОНТЕЙНЕР (ВЫСОТА НЕ МЕНЯЕТСЯ) */
-        .signal-display { 
-            width: 100%;
-            height: 285px; /* Увеличено с 250px до 285px, чтобы ничего не обрезалось */
-            background: #0d1117; 
-            border-radius: 18px; 
-            border: 1px solid #1f2631; 
-            margin-bottom: 25px; 
-            position: relative; 
-            overflow: hidden; 
-            box-sizing: border-box;
-        }
-        
-        /* ЛАЗЕРНЫЙ СКАНЕР */
-        .scanner-line { 
-            position: absolute; top: 0; left: 0; width: 100%; height: 3px; 
-            background: linear-gradient(to right, transparent, #00d2ff, transparent); 
-            box-shadow: 0 0 15px #00d2ff; opacity: 0; 
-            z-index: 5;
-        }
-        @keyframes scan { 
-            0% { top: 0%; } 
-            50% { top: 100%; }
-            100% { top: 0%; } 
-        }
-
-        /* ПОЗИЦИОНИРОВАНИЕ КОНТЕНТА ВНУТРИ КАРКАСА */
-        .content-wrapper {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-            box-sizing: border-box;
-        }
-        
-        #pair { font-size: 20px; font-weight: 700; color: #8a96ab; margin: 0; text-transform: uppercase; }
-        
-        #direction { font-size: 42px; font-weight: 900; margin: 15px 0; display: none; letter-spacing: 1px; text-transform: uppercase; }
-        .up { color: #00ff88; text-shadow: 0 0 25px rgba(0,255,136,0.5); }
-        .down { color: #ff3d71; text-shadow: 0 0 25px rgba(255,61,113,0.5); }
-        
-        /* ФИКСИРОВАННЫЙ БЛОК ИНФОРМАЦИИ (НЕ ДВИГАЕТ НИЧЕГО) */
-        .info-row { display: none; gap: 10px; margin-top: 5px; justify-content: center; width: 100%; }
-        .info-box { font-size: 12px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.03); padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); text-transform: uppercase; }
-        .profit-color { color: #00d2ff; }
-
-        .status-msg { font-size: 12px; color: #00d2ff; text-transform: uppercase; font-weight: 700; margin-top: 15px; text-align: center; width: 90%; }
-
-        /* ПРОГРЕСС БАР */
-        .progress-container {
-            width: 80%; height: 6px; background: #161b22; 
-            border-radius: 3px; margin-top: 15px; display: none; overflow: hidden;
-        }
-        .progress-bar {
-            height: 100%; width: 0%; 
-            background: linear-gradient(90deg, #0072ff, #00d2ff);
-            box-shadow: 0 0 8px #00d2ff;
-            transition: width 0.1s linear;
-        }
-
-        /* КНОПКА ВСЕГДА НА ОДНОМ МЕСТЕ */
-        .btn { 
-            background: linear-gradient(135deg, #00d2ff 0%, #0072ff 100%); 
-            border: none; width: 100%; padding: 19px; border-radius: 14px; 
-            color: white; font-size: 16px; font-weight: 700; cursor: pointer; 
-            text-transform: uppercase; box-shadow: 0 8px 25px rgba(0,114,255,0.25); 
-            transition: 0.2s; letter-spacing: 0.5px;
-        }
-        .btn:active { transform: scale(0.98); opacity: 0.9; }
-        .btn:disabled { 
-            background: #161b22; color: #3d4758; box-shadow: none; cursor: not-allowed; 
-        }
-    </style>
-</head>
-<body>
-
-<div class="app-container">
-    
-    <div class="screen active" id="welcomeScreen">
-        <div class="main-title">Добро пожаловать в<br>анализатор 1TRADE</div>
-        <button class="btn" onclick="startApp()">Старт</button>
-    </div>
-    
-    <div class="screen" id="terminalScreen">
-        <div class="main-title">Удачной торговли</div>
-        
-        <div class="signal-display">
-            <div class="scanner-line" id="line"></div>
-            
-            <div class="content-wrapper">
-                <div id="pair">Ожидание запуска</div>
-                <div id="direction">ВВЕРХ ⬆️</div>
-                
-                <div class="info-row" id="infoRow">
-                    <div class="info-box" id="timeBox">ВРЕМЯ: 5 МИН</div>
-                    <div class="info-box">ДОХОД: <span id="profit" class="profit-color">85%</span></div>
-                </div>
-
-                <div id="status" class="status-msg">Система готова к анализу</div>
-                <div class="progress-container" id="pContainer"><div class="progress-bar" id="pBar"></div></div>
-            </div>
-        </div>
-
-        <button class="btn" id="mainBtn" onclick="analyze()">Получить сигнал</button>
-    </div>
-
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e18">
+<title>MATTER TRADE · Снимок графика</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;background:radial-gradient(ellipse at 50% 12%,#112a45,transparent 58%),#070d16;color:#f4f8ff;font:15px/1.5 system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom))}
+main{margin:auto;width:min(100%,440px);min-width:0}header,button,.row,footer{display:flex;align-items:center;gap:10px}
+header{font-weight:850;font-size:14px;letter-spacing:1.6px;margin-bottom:23px}
+header span{color:#55dafe}small{color:#9baec6;font-weight:500;letter-spacing:0;font-size:12px;margin-left:auto}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header svg{color:#50d9ff;width:30px;height:30px}
+section{padding:clamp(16px,5vw,27px);background:#0e1929;border:1px solid #253851;border-radius:24px;box-shadow:0 24px 70px #0004}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,6vw,32px);line-height:1.16;letter-spacing:-.8px}h2{font-size:19px}
+p{color:#afc0d7;margin:10px 0 20px;font-size:14px}
+button{border:1px solid #30445e;color:white;background:#18283e;font:inherit;font-weight:650;justify-content:center;cursor:pointer;width:100%;padding:14px 6px;border-radius:14px;margin-top:11px}
+button:active{transform:scale(.985)}button:hover{border-color:#51cfff}button:focus-visible{outline:3px solid #6beaff}
+.primary{background:linear-gradient(115deg,#11c9ee,#1379ff);color:#041224;border:0;font-weight:780;font-size:16px}
+button:disabled{background:#1b293c;color:#899bb3;cursor:default}
+footer{justify-content:center;color:#97aec8;font-size:12px;margin-top:20px}footer svg{width:16px}
+#hero,#frame{background:linear-gradient(#263b564f 1px,transparent 1px),linear-gradient(90deg,#263b564f 1px,transparent 1px),#091322;background-size:32px 32px;border-radius:16px;overflow:hidden}
+#hero{margin-bottom:24px}#hero svg{display:block;width:100%;height:auto}
+#frame{position:relative;margin:16px 0 8px}#pic{display:block;width:100%;height:clamp(155px,32vh,310px);object-fit:contain}
+#meta{color:#a7bdd3;font-size:12px;overflow-wrap:anywhere}
+#remove{width:auto;margin:0;padding:6px 10px;font-size:12px}.row{justify-content:space-between}
+#frame.busy:after{content:"";position:absolute;inset:0 0 auto;height:2px;background:#51eaff;box-shadow:0 0 18px #3cf;animation:scan 1s linear infinite alternate}@keyframes scan{to{top:99%}}
+#msg{color:#ffb99b;margin:10px 0 0}#msg:empty{display:none}
+#report{text-align:center;--tone:#3bf4aa}
+#signal{padding:22px 10px 18px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--tone) 10%,transparent),transparent 58%),#09121e;border:1px solid #293849;border-radius:20px;margin-top:18px}
+#pair{color:#a7bacf;font-size:21px;font-weight:800;overflow-wrap:anywhere}
+#direction{font-size:clamp(34px,10vw,52px);font-weight:950;line-height:1.1;letter-spacing:-1px;margin:20px 0 10px;color:var(--tone);text-shadow:0 0 30px color-mix(in srgb,var(--tone) 35%,transparent)}
+#arrow{width:53px;height:53px;color:var(--tone);stroke-width:3}
+#facts{display:flex;gap:8px;margin:20px 0 12px}
+#facts div{flex:1;background:#142131;border:1px solid #24354a;padding:10px 2px;border-radius:12px;color:#a6bad1;font-size:12px}
+#facts b{display:block;color:white;font-size:17px}
+#notice{color:#53d9ff;font-weight:650;font-size:14px}
+#report p{font-size:13px;margin:12px 0}
+#settings{margin-top:12px}summary{cursor:pointer;color:#a6cfff;font-size:14px}
+label{display:block;font-size:13px;margin-top:8px;color:#a6bad4}
+input:not([type=file]){width:100%;padding:10px;background:#081323;color:white;border:1px solid #344964;border-radius:10px;font-size:16px}
+#again{margin-top:18px;letter-spacing:-.3px}#heading{text-align:center}
+@media(prefers-reduced-motion:reduce){#frame.busy:after{animation:none}}
+progress{width:100%;height:8px;accent-color:#24d6ff}#pv{color:#43dfff!important}#settings{text-align:center;margin:15px 0;font-size:13px}#notice{font-size:13px;text-transform:uppercase}#heading:focus{outline:none}#pair{font-size:25px}#signal{margin-top:14px}#direction{font-size:clamp(39px,12vw,62px)}
+</style>
+<main>
+<header><svg viewBox="0 0 28 28"><path d="M3 22V10l7 7 11-13M10 24l14-17v15" stroke-width="3"/></svg><div>MATTER <span>TRADE</span></div><small>1TRADE</small></header>
+<section id="home">
+<div id="hero"><svg viewBox="0 0 360 172" aria-hidden="true">
+<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#14caff" stop-opacity=".32"/><stop offset="1" stop-color="#14caff" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#fade)" stroke="none" d="M0 145Q70 130 106 103T180 96T262 77T360 27V172H0Z"/>
+<path stroke="#26bfff" d="M0 145Q70 130 106 103T180 96T262 77T360 27"/>
+<g stroke="#38e6b3"><path d="M26 114v35M64 91v48M83 69v50M121 55v48M178 93v39M216 64v50M235 33v62M273 43v49M311 32v51M330 12v48"/><path stroke-width="10" stroke-linecap="butt" d="M26 122v16M64 103v24M83 84v18M121 67v29M178 98v18M216 77v28M235 48v29M273 56v24M311 44v26M330 23v20"/></g>
+<g stroke="#ff7187"><path d="M45 109v34M102 68v39M140 47v50M159 80v55M197 85v41M254 34v50M292 45v45"/><path stroke-width="10" stroke-linecap="butt" d="M45 121v9M102 84v13M140 66v25M159 92v26M197 98v10M254 48v27M292 57v15"/></g>
+</svg></div>
+<h1>Терминал</h1><p>Загрузите фото графика и посмотрите пример сигнала. Пара, направление, время и процент выбираются случайно, независимо от фото.</p>
+<button class="primary" id="start">Старт <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+</section>
+<section id="work" hidden>
+<h1 id="heading" tabindex="-1">Добавьте график</h1>
+<p id="hint">Сделайте фото или выберите снимок. Скройте баланс и личные данные.</p>
+<div id="preview" hidden><div id="frame"><img id="pic" alt="Предпросмотр графика"></div>
+<div class="row"><span id="meta"></span><button id="remove">Удалить</button></div></div>
+<div id="choices">
+<button id="camera"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>Сделать фото</button>
+<button id="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Выбрать из галереи</button>
+<button id="files"><svg viewBox="0 0 24 24"><path d="M2 19V5h7l3 3h10v11Z"/></svg>Выбрать файл</button>
+<p id="help">До 20 МБ. На компьютере можно перетащить снимок или вставить его из буфера обмена.</p>
 </div>
-
+<input hidden id="shot" type="file" accept="image/*" capture="environment">
+<input hidden id="album" type="file" accept="image/*">
+<input hidden id="disk" type="file">
+<div id="msg" role="status"></div>
+<p id="settings" hidden>Терминал V3.1.</p>
+<progress id="progress" max="1" value="0" hidden aria-label="Подготовка сигнала"></progress>
+<button class="primary" id="analyze" disabled>Получить сигнал</button>
+<div id="report" hidden aria-live="polite">
+<div id="signal">
+<div style="font-size:14px;color:#b9cee4;margin-bottom:8px">Терминал · Торговый сигнал</div><div id="pair"></div><div id="direction"></div>
+<svg id="arrow" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
+<div id="facts"><div><span id="tl"></span><b id="tv"></b></div><div><span id="pl"></span><b id="pv"></b></div></div>
+<div id="notice"></div></div>
+<button class="primary" id="again">Получить сигнал повторно</button>
+</div>
+<button id="replace" hidden>Выбрать другой снимок</button>
+</section>
+<footer><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Фото остаётся на устройстве</footer>
+</main>
 <script>
-    const marketData = [
-        { pair: "USD/CAD OTC", profit: "87%" },
-        { pair: "EUR/GBP OTC", profit: "85%" },
-        { pair: "EUR/JPY OTC", profit: "85%" },
-        { pair: "AUD/JPY OTC", profit: "81%" },
-        { pair: "GBP/JPY OTC", profit: "81%" }
-    ];
+const $=id=>document.getElementById(id);
+let url='',seq=0,ready=false;
+const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||/Android|iPhone|iPad/i.test(navigator.userAgent);
+$('camera').hidden=$('gallery').hidden=!mobile;
+if(mobile)$('help').textContent='До 20 МБ. Если камера недоступна, сделайте снимок обычной камерой и выберите его из галереи.';
+$('start').onclick=()=>{$('home').hidden=true;$('work').hidden=false;$('heading').focus()};
+for(const [btn,input] of [['files','disk'],['camera','shot'],['gallery','album']]){
+ $(btn).onclick=()=>{$(input).value='';$(input).click()};
+ $(input).onchange=e=>load(e.target.files[0]);
+}
+function clearPhoto(){
+ seq++;ready=false;
+ for(const field of ['shot','album','disk'])$(field).value='';
+ $('meta').textContent='';
+ $('pic').removeAttribute('src');if(url)URL.revokeObjectURL(url);url='';
+ $('preview').hidden=$('report').hidden=$('replace').hidden=true;
+ $('choices').hidden=$('hint').hidden=false;
+ $('msg').textContent='';$('settings').hidden=$('progress').hidden=true;$('analyze').textContent='Получить сигнал';
+ $('heading').textContent='Добавьте график';$('frame').className='';
+ $('analyze').disabled=true;$('analyze').hidden=false;
+}
+$('remove').onclick=$('replace').onclick=clearPhoto;
+async function load(file){
+ if(!file||$('work').hidden)return;
+ clearPhoto();const n=seq;
+ if(file.size>20*1024*1024){$('msg').textContent='Файл больше 20 МБ. Выберите снимок поменьше.';return}
+ $('msg').textContent='Открываем снимок…';
+ try{
+ if(!file.size||!/^image\/(jpeg|jpg|png|webp|heic|heif|avif|bmp|gif)$/i.test(file.type||'image/'+file.name.split('.').pop()))throw Error();
+ url=URL.createObjectURL(file);
+ const img=new Image();img.src=url;await img.decode();if(n!==seq)return;
+ if(!img.naturalWidth||img.naturalWidth*img.naturalHeight>65000000)throw Error();
+ $('pic').src=url;$('meta').textContent=img.naturalWidth+' × '+img.naturalHeight+' пикс.';
+ $('heading').textContent='Проверьте снимок';$('preview').hidden=$('replace').hidden=false;
+ $('hint').hidden=$('choices').hidden=true;$('msg').textContent='';$('settings').hidden=false;ready=true;$('analyze').disabled=false;
+ }catch{if(n===seq){clearPhoto();$('msg').textContent='Не удалось открыть фото. Попробуйте JPG, PNG или скриншот графика.'}}
+}
+document.addEventListener('paste',e=>load(e.clipboardData?.files[0]));
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
 
-    const phases = [
-        { text: "Анализируем волатильность рынка...", target: 15 },
-        { text: "Фильтруем шумы OTC котировок...", target: 35 },
-        { text: "Подбираем валютную пару...", target: 55 },
-        { text: "Сканируем объемы рынка...", target: 75 },
-        { text: "Ищем точку входа...", target: 90 },
-        { text: "Формируем прогноз...", target: 100 }
-    ];
-
-    const timeOptions = ["3 МИН", "5 МИН", "10 МИН"];
-
-    function startApp() {
-        document.getElementById('welcomeScreen').style.display = 'none';
-        document.getElementById('terminalScreen').classList.add('active');
-    }
-
-    function analyze() {
-        const btn = document.getElementById('mainBtn');
-        const line = document.getElementById('line');
-        const status = document.getElementById('status');
-        const dir = document.getElementById('direction');
-        const infoRow = document.getElementById('infoRow');
-        const pairText = document.getElementById('pair');
-        const profitText = document.getElementById('profit');
-        const timeBox = document.getElementById('timeBox');
-        const pContainer = document.getElementById('pContainer');
-        const pBar = document.getElementById('pBar');
-
-        // Локаем кнопку и сбрасываем старый результат
-        btn.disabled = true;
-        dir.style.display = 'none';
-        infoRow.style.display = 'none';
-        pairText.innerText = "АНАЛИЗ РЫНКА...";
-        
-        line.style.opacity = '1';
-        line.style.animation = 'scan 2s infinite linear';
-        pContainer.style.display = 'block';
-        pBar.style.width = '0%';
-
-        // Генерируем рандомное время работы алгоритма от 10000мс (10с) до 20000мс (20с)
-        const totalDuration = Math.floor(Math.random() * 11000) + 10000;
-        const tickRate = 100; // Проверка каждые 100мс
-        const totalTicks = totalDuration / tickRate;
-        
-        let currentProgress = 0;
-        let phaseIndex = 0;
-        let elapsedTicks = 0;
-
-        let interval = setInterval(() => {
-            elapsedTicks++;
-            
-            // Рассчитываем базовый шаг прогресса
-            let baseStep = (100 / totalTicks);
-            let rand = Math.random();
-            
-            // Делаем рваное движение (то быстрее, то зависает)
-            if (rand > 0.85) {
-                currentProgress += baseStep * 3; // Рывок вперед
-            } else if (rand > 0.35) {
-                currentProgress += baseStep * 0.8; // Медленное ползение
-            } else {
-                currentProgress += 0; // Полная заминка алгоритма
-            }
-
-            if (currentProgress > 100) currentProgress = 100;
-
-            // Если время вышло, принудительно ставим 100%
-            if (elapsedTicks >= totalTicks) currentProgress = 100;
-
-            pBar.style.width = currentProgress + '%';
-
-            // Меняем текст под текущий процент
-            if (phaseIndex < phases.length && currentProgress >= phases[phaseIndex].target) {
-                status.innerText = phases[phaseIndex].text;
-                phaseIndex++;
-            }
-
-            if (currentProgress >= 100) {
-                clearInterval(interval);
-                setTimeout(showResult, 400);
-            }
-        }, tickRate); 
-
-        function showResult() {
-            line.style.animation = 'none';
-            line.style.opacity = '0';
-            pContainer.style.display = 'none';
-            status.innerText = "Прогноз сформирован успешно:";
-
-            const selected = marketData[Math.floor(Math.random() * marketData.length)];
-            pairText.innerText = selected.pair;
-            profitText.innerText = selected.profit;
-
-            const randomTime = timeOptions[Math.floor(Math.random() * timeOptions.length)];
-            timeBox.innerText = "ВРЕМЯ: " + randomTime;
-
-            const isUp = Math.random() > 0.5;
-            dir.innerText = isUp ? "ВВЕРХ ⬆️" : "ВНИЗ ⬇️";
-            dir.className = isUp ? "up" : "down";
-            
-            dir.style.display = 'block';
-            infoRow.style.display = 'flex';
-            
-            btn.disabled = false;
-        }
-    }
-</script>
-
-</body>
-</html>
+const pairs='AUD/CHF AUD/JPY EUR/USD AUD/USD USD/CHF GBP/USD USD/CAD EUR/GBP USD/JPY EUR/JPY GBP/JPY AUD/CAD NZD/USD EUR/AUD EUR/CAD AUD/USD* GBP/AUD GBP/CAD AUD/NZD NZD/JPY CAD/JPY EUR/USD* CHF/JPY EUR/JPY* USD/SEK USD/NOK USD/PLN USD/TRY USD/ZAR EUR/GBP* USD/MXN USD/SGD USD/SAR USD/ILS EUR/ILS USD/BRL EUR/BRL GBP/BRL AUD/BRL USD/MYR USD/HKD USD/PEN CAD/CHF EUR/CHF EUR/NZD GBP/CHF GBP/NZD NZD/CAD NZD/CHF EUR/SEK EUR/NOK EUR/PLN GBP/NOK GBP/SEK GBP/PLN CHF/PLN USD/DKK USD/CZK EUR/CZK USD/RON EUR/RON USD/CNH EUR/CNH GBP/CNH AUD/CNH CAD/CNH NZD/CNH EUR/HKD EUR/SGD GBP/SGD USD/AED EUR/AED GBP/AED EUR/ZAR GBP/ZAR EUR/MXN GBP/MXN NZD/TRY GBP/USD* USD/CAD* GBP/JPY* USD/CHF* USD/JPY*'.split(' ').map(x=>x.endsWith('*')?x.slice(0,-1):x+' OTC');
+const times=['5 сек','15 сек','30 сек','1 мин','3 мин','5 мин','10 мин'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function generate(){
+ if(!ready||!url)return;
+ ready=false;
+ const n=++seq,delay=4000+Math.floor(Math.random()*4001),start=performance.now();
+ $('report').hidden=true;
+ $('settings').hidden=$('preview').hidden=$('progress').hidden=$('analyze').hidden=false;
+ $('heading').textContent='Готовим сигнал';
+ $('analyze').disabled=true;$('progress').value=0;
+ function tick(){
+  if(n!==seq)return;
+  const elapsed=performance.now()-start;
+  $('progress').value=Math.min(1,elapsed/delay);
+  if(elapsed<delay){
+   $('analyze').textContent='Осталось '+Math.ceil((delay-elapsed)/1000)+' сек';
+   requestAnimationFrame(tick);return;
+  }
+  $('preview').hidden=$('progress').hidden=$('settings').hidden=$('analyze').hidden=true;
+  const up=Math.random()<.5;
+  $('heading').textContent='Сигнал';
+  $('pair').textContent=pick(pairs);
+  $('direction').textContent=up?'ВВЕРХ':'ВНИЗ';
+  $('report').style.setProperty('--tone',up?'#28f599':'#ff577b');
+  $('arrow').style.transform=up?'rotate(0deg)':'rotate(180deg)';
+  $('tl').textContent='ВРЕМЯ';$('tv').textContent=pick(times);
+  $('pl').textContent='УСЛОВНЫЙ ДОХОД';$('pv').textContent=(83+Math.floor(Math.random()*11))+'%';
+  $('notice').textContent='Сигнал сформирован';
+  $('report').hidden=false;$('replace').hidden=true;$('heading').focus();
+ }
+ tick();
+}
+$('analyze').onclick=generate;
+$('again').onclick=()=>{
+ clearPhoto();
+ $('heading').textContent='Добавьте новый снимок';
+ $('heading').focus();
+};
+</script></html>
