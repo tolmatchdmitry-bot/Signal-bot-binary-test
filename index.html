@@ -42,6 +42,7 @@ input:not([type=file]){width:100%;padding:10px;background:#081323;color:white;bo
 #again{margin-top:18px;letter-spacing:-.3px}#heading{text-align:center}
 @media(prefers-reduced-motion:reduce){#frame.busy:after{animation:none}}
 progress{width:100%;height:8px;accent-color:#24d6ff}#pv{color:#43dfff!important}#settings{text-align:center;margin:15px 0;font-size:13px}#notice{font-size:13px;text-transform:uppercase}#heading:focus{outline:none}#pair{font-size:25px}#signal{margin-top:14px}#direction{font-size:clamp(39px,12vw,62px)}
+#picker{margin:18px 0}#picker label{display:block;color:#aac0d9;font-weight:600;margin-bottom:6px}#instrument{color-scheme:dark;font:600 16px system-ui;width:100%;border:1px solid #375779;border-radius:12px;background:#0a1422;color:#65dfff;padding:13px}
 </style>
 <main>
 <header><svg viewBox="0 0 28 28"><path d="M3 22V10l7 7 11-13M10 24l14-17v15" stroke-width="3"/></svg><div>MATTER <span>TRADE</span></div><small>1TRADE</small></header>
@@ -53,12 +54,13 @@ progress{width:100%;height:8px;accent-color:#24d6ff}#pv{color:#43dfff!important}
 <g stroke="#38e6b3"><path d="M26 114v35M64 91v48M83 69v50M121 55v48M178 93v39M216 64v50M235 33v62M273 43v49M311 32v51M330 12v48"/><path stroke-width="10" stroke-linecap="butt" d="M26 122v16M64 103v24M83 84v18M121 67v29M178 98v18M216 77v28M235 48v29M273 56v24M311 44v26M330 23v20"/></g>
 <g stroke="#ff7187"><path d="M45 109v34M102 68v39M140 47v50M159 80v55M197 85v41M254 34v50M292 45v45"/><path stroke-width="10" stroke-linecap="butt" d="M45 121v9M102 84v13M140 66v25M159 92v26M197 98v10M254 48v27M292 57v15"/></g>
 </svg></div>
-<h1>Терминал</h1><p>Загрузите фото графика и посмотрите пример сигнала. Пара, направление, время и процент выбираются случайно, независимо от фото.</p>
+<h1>Терминал</h1><p>Загрузите фото графика и посмотрите пример сигнала. Выберите пару сами или оставьте случайный выбор. Направление, время и процент генерируются случайно, без анализа фото.</p>
 <button class="primary" id="start">Старт <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
 </section>
 <section id="work" hidden>
 <h1 id="heading" tabindex="-1">Добавьте график</h1>
 <p id="hint">Сделайте фото или выберите снимок. Скройте баланс и личные данные.</p>
+<div id="picker"><label for="instrument">Валютная пара</label><select id="instrument"><option value="">Случайная пара</option></select></div>
 <div id="preview" hidden><div id="frame"><img id="pic" alt="Предпросмотр графика"></div>
 <div class="row"><span id="meta"></span><button id="remove">Удалить</button></div></div>
 <div id="choices">
@@ -71,12 +73,12 @@ progress{width:100%;height:8px;accent-color:#24d6ff}#pv{color:#43dfff!important}
 <input hidden id="album" type="file" accept="image/*">
 <input hidden id="disk" type="file">
 <div id="msg" role="status"></div>
-<p id="settings" hidden>Терминал V3.</p>
+<p id="settings" hidden>Результат случайный и не зависит от фото.</p>
 <progress id="progress" max="1" value="0" hidden aria-label="Подготовка сигнала"></progress>
 <button class="primary" id="analyze" disabled>Получить сигнал</button>
 <div id="report" hidden aria-live="polite">
 <div id="signal">
-<div style="font-size:14px;color:#b9cee4;margin-bottom:8px">Терминал · Торговые сигналы</div><div id="pair"></div><div id="direction"></div>
+<div style="font-size:14px;color:#b9cee4;margin-bottom:8px">Симулятор · случайный выбор</div><div id="pair"></div><div id="direction"></div>
 <svg id="arrow" viewBox="0 0 24 24"><path d="M12 21V3M4 11l8-8 8 8"/></svg>
 <div id="facts"><div><span id="tl"></span><b id="tv"></b></div><div><span id="pl"></span><b id="pv"></b></div></div>
 <div id="notice"></div></div>
@@ -98,7 +100,7 @@ for(const [btn,input] of [['files','disk'],['camera','shot'],['gallery','album']
  $(input).onchange=e=>load(e.target.files[0]);
 }
 function clearPhoto(){
- seq++;ready=false;
+ seq++;ready=false;$('picker').hidden=false;
  for(const field of ['shot','album','disk'])$(field).value='';
  $('meta').textContent='';
  $('pic').removeAttribute('src');if(url)URL.revokeObjectURL(url);url='';
@@ -129,6 +131,12 @@ document.ondragover=e=>e.preventDefault();
 document.ondrop=e=>{e.preventDefault();load(e.dataTransfer.files[0])};
 
 const pairs='AUD/CHF AUD/JPY EUR/USD AUD/USD USD/CHF GBP/USD USD/CAD EUR/GBP USD/JPY EUR/JPY GBP/JPY AUD/CAD NZD/USD EUR/AUD EUR/CAD AUD/USD* GBP/AUD GBP/CAD AUD/NZD NZD/JPY CAD/JPY EUR/USD* CHF/JPY EUR/JPY* USD/SEK USD/NOK USD/PLN USD/TRY USD/ZAR EUR/GBP* USD/MXN USD/SGD USD/SAR USD/ILS EUR/ILS USD/BRL EUR/BRL GBP/BRL AUD/BRL USD/MYR USD/HKD USD/PEN CAD/CHF EUR/CHF EUR/NZD GBP/CHF GBP/NZD NZD/CAD NZD/CHF EUR/SEK EUR/NOK EUR/PLN GBP/NOK GBP/SEK GBP/PLN CHF/PLN USD/DKK USD/CZK EUR/CZK USD/RON EUR/RON USD/CNH EUR/CNH GBP/CNH AUD/CNH CAD/CNH NZD/CNH EUR/HKD EUR/SGD GBP/SGD USD/AED EUR/AED GBP/AED EUR/ZAR GBP/ZAR EUR/MXN GBP/MXN NZD/TRY GBP/USD* USD/CAD* GBP/JPY* USD/CHF* USD/JPY*'.split(' ').map(x=>x.endsWith('*')?x.slice(0,-1):x+' OTC');
+for(const otc of [false,true]){
+ const group=document.createElement('optgroup');
+ group.label=otc?'OTC':'Без OTC';
+ for(const name of pairs.filter(p=>p.endsWith(' OTC')===otc).sort())group.append(new Option(name,name));
+ $('instrument').append(group);
+}
 const times=['5 сек','15 сек','30 сек','1 мин','3 мин','5 мин','10 мин'];
 const timeWeights=[38,37,12,8,3,1,1];
 function pickTime(){
@@ -142,6 +150,8 @@ function pickTime(){
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function generate(){
  if(!ready||!url)return;
+ const chosen=$('instrument').value||pick(pairs);
+ $('picker').hidden=true;
  ready=false;
  const n=++seq,delay=4000+Math.floor(Math.random()*4001),start=performance.now();
  $('report').hidden=true;
@@ -159,7 +169,7 @@ function generate(){
   $('preview').hidden=$('progress').hidden=$('settings').hidden=$('analyze').hidden=true;
   const up=Math.random()<.5;
   $('heading').textContent='Сигнал';
-  $('pair').textContent=pick(pairs);
+  $('pair').textContent=chosen;
   $('direction').textContent=up?'ВВЕРХ':'ВНИЗ';
   $('report').style.setProperty('--tone',up?'#28f599':'#ff577b');
   $('arrow').style.transform=up?'rotate(0deg)':'rotate(180deg)';
